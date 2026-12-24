@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>MY KARAOKE — YouTube Karaoke</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;background:linear-gradient(160deg,#0e0a22,#150e30 48%,#1f1340);color:#f8fafc;min-height:100vh}
+.glass{background:rgba(24,16,54,.9);border:1px solid rgba(192,132,252,.23);box-shadow:0 8px 32px #0007,inset 0 1px #ffffff0d}
+.play{background:linear-gradient(135deg,#7c3aed,#a855f7 55%,#ec4899);box-shadow:0 6px 20px #a855f780}
+.slider{accent-color:#c084fc;width:100%}.cat{min-height:82px;border-radius:16px;padding:12px;text-align:left;font-weight:800;display:flex;align-items:end;box-shadow:0 8px 20px #0004}
+.modal{background:#090514d9;backdrop-filter:blur(8px)}.songrow{background:#ffffff0b;border:1px solid #ffffff12}
+button:active{transform:scale(.97)}.hide-scroll::-webkit-scrollbar{display:none}.hide-scroll{scrollbar-width:none}
+</style>
+</head>
+<body class="flex justify-center">
+<main class="w-full max-w-[480px] px-4 pt-5 pb-10">
+<header class="flex items-center justify-between gap-3 mb-5">
+ <div class="flex items-center gap-3 min-w-0">
+  <div class="w-12 h-12 rounded-2xl flex items-center justify-center play text-2xl">🎤</div>
+  <div class="min-w-0"><h1 class="text-xl font-extrabold">MY <span class="text-purple-300">KARAOKE</span></h1><p class="text-[11px] text-slate-400">Karaoke YouTube percuma • Cari dan nyanyi</p></div>
+ </div>
+ <button id="fullscreen" class="w-10 h-10 rounded-xl play font-bold" title="Skrin penuh">⛶</button>
+</header>
+<div class="h-px bg-purple-400/20 mb-5"></div>
+
+<section class="rounded-2xl overflow-hidden border border-purple-400/30 bg-black/30 mb-4">
+ <div class="aspect-video relative">
+  <div id="yt-player" class="w-full h-full"></div>
+  <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center bg-gradient-to-br from-[#211344] to-black p-5">
+   <div class="text-5xl mb-3">🎙️</div><div class="font-bold" id="placeholder-title">Pilih lagu untuk mula karaoke</div>
+   <p class="text-xs text-slate-400 mt-2">Cari lagu atau pilih daripada kategori di bawah.</p>
+  </div>
+ </div>
+</section>
+
+<section class="glass rounded-2xl p-4 mb-5">
+ <div class="flex gap-3 items-center mb-4">
+  <img id="thumb" class="w-14 h-14 rounded-xl object-cover bg-purple-950" src="https://placehold.co/120x120/2d1b69/e9d5ff?text=MY+KARAOKE" alt="Thumbnail lagu">
+  <div class="min-w-0 flex-1"><div class="text-[10px] text-purple-300 font-bold uppercase" id="status">SEDIA</div><div class="font-bold text-sm truncate" id="now-title">Belum ada lagu dipilih</div><div class="text-xs text-slate-400 truncate" id="now-channel">MY KARAOKE</div></div>
+ </div>
+ <div class="flex items-center gap-2 text-xs mb-3"><span id="current-time" class="w-10">00:00</span><input id="seek" class="slider" type="range" min="0" max="100" value="0"><span id="duration" class="w-10 text-right">00:00</span></div>
+ <div class="flex items-center justify-center gap-3">
+  <button id="prev" class="w-10 h-10 rounded-full bg-white/10" title="Lagu sebelumnya">⏮</button>
+  <button id="play" class="w-14 h-14 rounded-full play text-xl" title="Main/Jeda">▶</button>
+  <button id="next" class="w-10 h-10 rounded-full bg-white/10" title="Seterusnya">⏭</button>
+  <button id="repeat" class="w-10 h-10 rounded-full bg-white/10" title="Ulang lagu">🔁</button>
+ </div>
+ <div class="flex items-center gap-3 mt-4 text-xs"><span>🔉 Volume</span><input id="volume" class="slider" type="range" min="0" max="100" value="85"><span id="vol-label" class="w-9 text-right">85%</span></div>
+</section>
+
+<section class="mb-5">
+ <div class="flex justify-between items-center mb-3"><h2 class="font-extrabold text-lg">Cari Lagu YouTube</h2><span class="text-[10px] text-purple-300">DATA API v3</span></div>
+ <form id="search-form" class="flex gap-2">
+  <input id="query" class="min-w-0 flex-1 rounded-xl bg-white/10 border border-purple-400/30 px-3 py-3 text-sm outline-none focus:border-purple-300" placeholder="Tajuk lagu / nama penyanyi..." autocomplete="off">
+  <button class="play rounded-xl px-4 text-sm font-bold" type="submit">Cari</button>
+ </form>
+ <p class="text-[10px] text-slate-400 mt-2">Contoh: Isabella Search karaoke, Siti Nurhaliza minus one.</p>
+ <div id="search-message" class="text-xs text-slate-400 mt-3"></div>
+ <div id="results" class="space-y-2 mt-2"></div>
+</section>
+
+<section class="mb-5">
+ <h2 class="font-extrabold text-lg mb-3">Pilihan Kategori</h2>
+ <div class="grid grid-cols-3 gap-3">
+  <button class="cat" data-query="lagu pop Melayu karaoke" style="background:linear-gradient(135deg,#ec4899,#f43f5e)">Pop</button>
+  <button class="cat" data-query="lagu rock kapak karaoke" style="background:linear-gradient(135deg,#7e22ce,#c084fc)">Rock</button>
+  <button class="cat" data-query="lagu jiwang Melayu karaoke" style="background:linear-gradient(135deg,#e11d48,#9d174d)">Jiwang</button>
+  <button class="cat" data-query="lagu balada Melayu karaoke" style="background:linear-gradient(135deg,#0d9488,#3b82f6)">Balada</button>
+  <button class="cat" data-query="nasyid karaoke minus one" style="background:linear-gradient(135deg,#059669,#14b8a6)">Nasyid</button>
+  <button class="cat" data-query="pop yeh yeh karaoke" style="background:linear-gradient(135deg,#d97706,#f59e0b)">Pop Yeh Yeh</button>
+  <button class="cat col-span-3 flex-row justify-between items-center" data-query="English karaoke instrumental" style="background:linear-gradient(135deg,#4338ca,#0284c7)"><span>English</span><span class="text-2xl">🌍</span></button>
+ </div>
+</section>
+
+<section class="glass rounded-2xl overflow-hidden">
+ <div class="px-4 py-3 flex items-center justify-between border-b border-white/10"><div class="font-bold text-sm">Senarai Giliran <span id="count" class="text-purple-300">(0)</span></div><div class="flex gap-2"><button id="clear" class="text-xs text-rose-300">Kosongkan</button><button id="toggle-queue" class="text-xs text-purple-300">Sembunyi</button></div></div>
+ <div id="queue" class="p-3 space-y-2 max-h-80 overflow-y-auto hide-scroll"><p class="text-xs text-slate-400 text-center py-4">Belum ada lagu dalam senarai.</p></div>
+</section>
+<p class="text-[10px] text-slate-500 text-center mt-5">MY KARAOKE • Dikuasakan oleh YouTube IFrame Player dan YouTube Data API</p>
+</main>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+/* MASUKKAN API KEY ANDA DI ANTARA TANDA PETIK DI BAWAH.
+   Jangan kongsi fail HTML yang mengandungi key secara terbuka. */
+const YOUTUBE_API_KEY = "MASUKKAN_API_KEY_ANDA";
+const API_URL = "https://www.googleapis.com/youtube/v3/search";
+
+let player=null, ready=false, current=null, queue=[], history=[], repeatOne=false, timer=null, queueVisible=true;
+const $ = id => document.getElementById(id);
+const fmt = n => { if(!Number.isFinite(n)||n<0)return "00:00"; n=Math.floor(n); return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"); };
+function safeText(v){return String(v||"");}
+function setStatus(s){$("status").textContent=s;}
+function updateSong(song){
+ current=song;
+ $("now-title").textContent=song.title;
+ $("now-channel").textContent=song.channelTitle||"YouTube";
+ $("thumb").src=song.thumbnail||`https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`;
+ $("placeholder-title").textContent=song.title;
+ $("player-placeholder").classList.add("hidden");
+ $("current-time").textContent="00:00"; $("duration").textContent="00:00"; $("seek").value=0;
+}
+function playSong(song, addHistory=true){
+ if(!song||!song.id)return;
+ if(current&&addHistory)history.push(current);
+ updateSong(song);
+ if(ready){player.loadVideoById(song.id);setStatus("MEMUATKAN");}
+ else setStatus("MENUNGGU PEMAIN");
+}
+function renderQueue(){
+ $("count").textContent=`(${queue.length})`;
+ if(!queue.length){$("queue").innerHTML='<p class="text-xs text-slate-400 text-center py-4">Belum ada lagu dalam senarai.</p>';return;}
+ $("queue").innerHTML="";
+ queue.forEach((s,i)=>{
+  const row=document.createElement("div");row.className="songrow rounded-xl p-2 flex items-center gap-2";
+  const img=document.createElement("img");img.src=s.thumbnail||`https://i.ytimg.com/vi/${s.id}/default.jpg`;img.className="w-12 h-9 rounded object-cover";img.alt="";
+  const info=document.createElement("div");info.className="min-w-0 flex-1 cursor-pointer";
+  const title=document.createElement("div");title.className="text-xs font-semibold truncate";title.textContent=s.title;
+  const channel=document.createElement("div");channel.className="text-[10px] text-slate-400 truncate";channel.textContent=s.channelTitle||"YouTube";
+  info.append(title,channel);info.addEventListener("click",()=>playQueue(i));
+  const play=document.createElement("button");play.className="text-xs bg-purple-600 rounded-lg px-2 py-1";play.textContent="Main";play.addEventListener("click",()=>playQueue(i));
+  const del=document.createElement("button");del.className="text-xs text-rose-300 px-2";del.textContent="✕";del.title="Padam";del.addEventListener("click",()=>{queue.splice(i,1);renderQueue();});
+  row.append(img,info,play,del);$("queue").append(row);
+ });
+}
+function addQueue(song){if(queue.some(s=>s.id===song.id)){showMessage("Lagu itu sudah ada dalam senarai.");return;}queue.push(song);renderQueue();showMessage("Lagu ditambah ke senarai giliran.");}
+function playQueue(i){const song=queue.splice(i,1)[0];renderQueue();playSong(song);}
+function nextSong(){
+ if(queue.length){const s=queue.shift();renderQueue();playSong(s);return;}
+ if(history.length){const s=history.pop();playSong(s,false);return;}
+ setStatus("TAMAT");showMessage("Tiada lagu seterusnya dalam senarai.");
+}
+function showMessage(msg){$("search-message").textContent=msg;}
+function makeResult(song){
+ const row=document.createElement("div");row.className="songrow rounded-xl p-2 flex items-center gap-2";
+ const img=document.createElement("img");img.src=song.thumbnail;img.className="w-20 h-12 rounded-lg object-cover";img.alt="";
+ const info=document.createElement("div");info.className="min-w-0 flex-1";
+ const title=document.createElement("div");title.className="text-xs font-bold line-clamp-2";title.textContent=song.title;
+ const channel=document.createElement("div");channel.className="text-[10px] text-slate-400 truncate";channel.textContent=song.channelTitle;
+ info.append(title,channel);
+ const actions=document.createElement("div");actions.className="flex flex-col gap-1 shrink-0";
+ const play=document.createElement("button");play.className="play text-[10px] font-bold px-2.5 py-1.5 rounded-lg";play.textContent="Main";play.addEventListener("click",()=>playSong(song));
+ const add=document.createElement("button");add.className="bg-white/10 text-[10px] px-2.5 py-1.5 rounded-lg";add.textContent="+ Senarai";add.addEventListener("click",()=>addQueue(song));
+ actions.append(play,add);row.append(img,info,actions);return row;
+}
+async function searchYouTube(q){
+ q=q.trim();if(!q)return;
+ if(!YOUTUBE_API_KEY||YOUTUBE_API_KEY==="MASUKKAN_API_KEY_ANDA"){showMessage("Masukkan YouTube API Key dahulu dalam kod HTML.");return;}
+ $("results").innerHTML="";showMessage("Sedang mencari di YouTube…");
+ try{
+  const params=new URLSearchParams({part:"snippet",q,type:"video",maxResults:"10",videoEmbeddable:"true",key:YOUTUBE_API_KEY});
+  const res=await fetch(`${API_URL}?${params.toString()}`);
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||`Ralat HTTP ${res.status}`);
+  const items=(data.items||[]).filter(x=>x.id&&x.id.videoId).map(x=>({
+   id:x.id.videoId,title:x.snippet.title,channelTitle:x.snippet.channelTitle,
+   thumbnail:x.snippet.thumbnails?.medium?.url||x.snippet.thumbnails?.default?.url||""
+  }));
+  if(!items.length){showMessage("Tiada hasil ditemui. Cuba kata carian lain.");return;}
+  showMessage(`${items.length} hasil carian ditemui.`);
+  items.forEach(s=>$("results").append(makeResult(s)));
+ }catch(err){
+  showMessage("Carian gagal: "+err.message+". Semak API Key, sekatan API dan kuota Google Cloud.");
+ }
+}
+window.onYouTubeIframeAPIReady=function(){
+ player=new YT.Player("yt-player",{videoId:"",playerVars:{playsinline:1,rel:0,modestbranding:1,origin:(location.protocol==="https:"||location.protocol==="http:")?location.origin:undefined},events:{
+  onReady:()=>{ready=true;player.setVolume(Number($("volume").value));setStatus("SEDIA");},
+  onStateChange:e=>{
+   if(e.data===YT.PlayerState.PLAYING){setStatus("DIMAINKAN");$("play").textContent="Ⅱ";startTimer();}
+   else if(e.data===YT.PlayerState.PAUSED){setStatus("DIJEDA");$("play").textContent="▶";stopTimer();}
+   else if(e.data===YT.PlayerState.BUFFERING)setStatus("MEMUATKAN");
+   else if(e.data===YT.PlayerState.ENDED){$("play").textContent="▶";stopTimer();if(repeatOne){player.seekTo(0);player.playVideo();}else nextSong();}
+  },
+  onError:e=>{setStatus("RALAT VIDEO");showMessage("Video ini tidak dapat dimainkan (kod "+e.data+"). Cuba video lain atau buka terus di YouTube.");}
+ }});
+};
+function startTimer(){stopTimer();timer=setInterval(()=>{if(!ready||!player)return;const d=player.getDuration()||0,c=player.getCurrentTime()||0;$("current-time").textContent=fmt(c);$("duration").textContent=fmt(d);if(d>0&& !$("seek").matches(":active"))$("seek").value=c/d*100;},500);}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+$("search-form").addEventListener("submit",e=>{e.preventDefault();searchYouTube($("query").value);});
+document.querySelectorAll("[data-query]").forEach(b=>b.addEventListener("click",()=>{$("query").value=b.dataset.query;searchYouTube(b.dataset.query);}));
+$("play").addEventListener("click",()=>{if(!ready){showMessage("Pemain YouTube sedang dimuatkan.");return;}const state=player.getPlayerState();if(state===YT.PlayerState.PLAYING)player.pauseVideo();else if(current)player.playVideo();else showMessage("Cari dan pilih lagu dahulu.");});
+$("next").addEventListener("click",nextSong);
+$("prev").addEventListener("click",()=>{if(history.length){const s=history.pop();playSong(s,false);}else showMessage("Tiada lagu sebelumnya.");});
+$("repeat").addEventListener("click",()=>{repeatOne=!repeatOne;$("repeat").classList.toggle("text-purple-300",repeatOne);$("repeat").classList.toggle("bg-purple-600/40",repeatOne);showMessage(repeatOne?"Ulang lagu diaktifkan.":"Ulang lagu dimatikan.");});
+$("volume").addEventListener("input",e=>{$("vol-label").textContent=e.target.value+"%";if(ready)player.setVolume(Number(e.target.value));});
+$("seek").addEventListener("change",e=>{if(ready&&player.getDuration()>0)player.seekTo(Number(e.target.value)/100*player.getDuration(),true);});
+$("clear").addEventListener("click",()=>{queue=[];renderQueue();});
+$("toggle-queue").addEventListener("click",()=>{queueVisible=!queueVisible;$("queue").classList.toggle("hidden",!queueVisible);$("toggle-queue").textContent=queueVisible?"Sembunyi":"Papar";});
+$("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){showMessage("Skrin penuh tidak disokong dalam browser ini.");}});
+document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"⤢":"⛶";});
+</script>
+</body>
+</html>
